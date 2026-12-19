@@ -6,6 +6,11 @@
 <title>98</title>
 <meta name="claude:search" content="Jeu de cartes à boire en ligne, sombre et violet, à 98 : les joueurs sont assis autour d'une table, chacun avec sa main devant lui, et on pose une carte pour faire monter une pile cachée. À 98 ou plus, on part sur l'autoroute, une ligne de sept cartes avec une douane. Salon à code de 4 lettres.">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#a064e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="98">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <style>
 :root{--violet:#8a2be2;--bone:#e8dcc4;--ecto:#9dff7a}
 body{margin:0;min-height:100vh;font-family:Georgia,'Times New Roman',serif;color:var(--bone);background:radial-gradient(ellipse at top,#2a0a40 0%,#120218 45%,#000 100%);background-attachment:fixed}
@@ -238,6 +243,7 @@ body,input,button,p,div,span,.sub,.plate,.msg{font-family:'Chakra Petch',system-
 </div>
 
 <script src="/shim.js"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
 <script>
 const LS='98room:';
 const SUITS=['♦','♣','♠','♥'];
