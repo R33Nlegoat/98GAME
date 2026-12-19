@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>98</title>
+<meta name="description" content="Jeu de cartes à boire en ligne, sombre et violet, à 98 : les joueurs sont assis autour d'une table, chacun avec sa main devant lui, et on pose une carte pour faire monter une pile cachée. À 98 ou plus, on part sur l'autoroute, une ligne de sept cartes avec une douane. Salon à code de 4 lettres.">
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--violet:#8a2be2;--bone:#e8dcc4;--ecto:#9dff7a}
+body{margin:0;min-height:100vh;font-family:Georgia,'Times New Roman',serif;color:var(--bone);background:radial-gradient(ellipse at top,#2a0a40 0%,#120218 45%,#000 100%);background-attachment:fixed}
+body.auto{background:radial-gradient(ellipse at top,#0d2a14 0%,#06120a 45%,#000 100%);background-attachment:fixed}
+h1{font-family:'Creepster',cursive,Georgia;font-size:4.5rem;text-align:center;margin:.2em 0 0;color:var(--bone);text-shadow:0 0 12px var(--violet),0 0 30px #3d0a5c;letter-spacing:6px}
+.sub{text-align:center;font-style:italic;color:#b88cf0;margin:0 0 10px}
+.panel{background:rgba(18,2,28,.9);border:2px solid #5b1a7a;box-shadow:0 0 25px rgba(138,43,226,.35),inset 0 0 20px rgba(60,10,90,.5);border-radius:14px;padding:18px;max-width:680px;margin:16px auto}
+button{font-family:inherit;background:linear-gradient(#4a1262,#1c0528);color:var(--bone);border:1px solid #a46be0;border-radius:10px;padding:10px 16px;font-size:1rem;cursor:pointer;margin:4px}
+button:hover:not(:disabled){box-shadow:0 0 12px var(--violet)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{background:linear-gradient(#2a0838,#120218);border-color:#6a3a8a}
+input{font:inherit;padding:10px;border-radius:8px;border:1px solid #5b1a7a;background:#17031f;color:var(--bone);width:100%;box-sizing:border-box}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.card{width:70px;height:100px;background:var(--bone);color:#1a0a1f;border-radius:8px;border:2px solid #000;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;font-weight:bold;font-size:18px;cursor:pointer;box-shadow:0 4px 8px #000;box-sizing:border-box;flex-shrink:0;transition:transform .2s}
+.card.red{color:#8b1538}
+.card.back{background:repeating-linear-gradient(45deg,#2a0a40,#2a0a40 6px,#120218 6px,#120218 12px);border-color:#5b1a7a;color:#8a2be2;cursor:default;align-items:center;justify-content:center;font-size:28px}
+.card.mini{width:40px;height:58px;margin-left:-14px;cursor:default}
+.card.dis{opacity:.55;cursor:not-allowed}
+.card.hand{margin-left:-6px}
+.card.empty{background:transparent;border:2px dashed #5b1a7a;box-shadow:none}
+.card.sel{outline:3px solid var(--ecto);transform:translateY(-8px)}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);overflow:auto;z-index:10}
+.rules p{line-height:1.5;margin:.4em 0}
+.rules h3{color:var(--ecto);margin:.9em 0 .2em;font-family:'Creepster',cursive,Georgia;font-size:1.6rem;letter-spacing:2px}
+.msg{text-align:center;min-height:1.3em;margin:8px 0;color:#c9a6e6}
+.code{font-family:'Creepster',cursive;font-size:3.2rem;letter-spacing:10px;color:var(--ecto);text-align:center;text-shadow:0 0 12px #3a9a2a}
+.players{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pl{padding:6px 12px;border-radius:20px;border:1px solid #6a3a8a;background:rgba(42,10,64,.6)}
+.log{max-height:170px;overflow:auto;font-size:.9rem;background:#0a0010;border-radius:8px;padding:8px;margin-top:8px}
+
+/* table */
+#table{position:relative;width:100%;max-width:900px;height:600px;margin:0 auto}
+#table::before{content:'';position:absolute;left:14%;right:14%;top:17%;bottom:17%;border-radius:50%;background:radial-gradient(ellipse at center,#2a0a40 0%,#120218 70%,#000 100%);border:3px solid #5b1a7a;box-shadow:0 0 30px rgba(138,43,226,.5),inset 0 0 50px #000}
+body.auto #table::before{background:radial-gradient(ellipse at center,#0f2e16 0%,#06120a 70%,#000 100%);border-color:#2f6a24;box-shadow:0 0 30px rgba(60,160,60,.45),inset 0 0 50px #000}
+#centre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:2;width:520px}
+.pileNum{font-family:'Creepster',cursive,Georgia;font-size:3.4rem;color:var(--ecto);text-shadow:0 0 15px #3a9a2a;line-height:1}
+#fan{display:flex;justify-content:flex-start;overflow-x:auto;max-width:520px;margin:8px auto;padding:6px 0}
+#fan .card{margin-left:-34px;cursor:default}
+#fan .card:first-child{margin-left:0}
+#pioche{position:relative;width:70px;height:100px;margin:0 auto}
+#pioche .card{position:absolute;left:0;top:0}
+#pcount{font-size:.95rem;color:#c9a6e6;margin-top:4px}
+.shuffling .card{animation:shuffleA 2.4s ease-in-out}
+.shuffling .card:nth-child(2){animation-delay:.15s}
+.shuffling .card:nth-child(3){animation-delay:.3s}
+@keyframes shuffleA{0%{transform:translate(0,0) rotate(0)}15%{transform:translate(-46px,-6px) rotate(-10deg)}30%{transform:translate(46px,4px) rotate(9deg)}45%{transform:translate(-30px,-10px) rotate(-6deg)}60%{transform:translate(34px,6px) rotate(7deg)}75%{transform:translate(-12px,-4px) rotate(-3deg)}100%{transform:translate(0,0) rotate(0)}}
+#autoLine{display:none;gap:6px;justify-content:center;flex-wrap:nowrap;margin:10px auto 0}
+#autoLine .card{width:60px;height:86px;font-size:15px}
+#centre.inauto #autoLine{display:flex}
+#centre.inauto .normal{display:none!important}
+#centre.inauto .hideAuto{display:none!important}
+.seat{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:3;min-width:150px}
+.plate{display:inline-block;padding:4px 12px;border-radius:14px;border:1px solid #6a3a8a;background:rgba(18,2,28,.9);font-size:.95rem;white-space:nowrap}
+.seat.turn .plate{border-color:var(--ecto);box-shadow:0 0 12px #3a9a2a;color:var(--ecto)}
+.seat.me .plate{border-color:#a46be0}
+.seat .hand{display:flex;justify-content:center;margin-top:6px}
+.seat.me .hand{margin-top:8px}
+.seat.me .hand .card{width:64px;height:92px;font-size:16px}
+.flyer{position:absolute;z-index:6;pointer-events:none;box-shadow:0 10px 18px rgba(0,0,0,.6);animation:fly .9s cubic-bezier(.3,.5,.4,1) forwards}
+@keyframes fly{0%{transform:translate(0,0) rotate(0deg) scale(1)}35%{transform:translate(calc(var(--dx) * .35), calc(var(--dy) * .35 - 46px)) rotate(-9deg) scale(1.12)}75%{transform:translate(calc(var(--dx) * .9), calc(var(--dy) * .9 - 6px)) rotate(3deg) scale(1.03)}100%{transform:translate(var(--dx),var(--dy)) rotate(0deg) scale(1);opacity:0}}
+
+/* transitions */
+#trans{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);z-index:20;pointer-events:none;animation:flash 2.5s ease-in-out forwards}
+#trans div{font-family:'Creepster',cursive,Georgia;font-size:5rem;color:var(--ecto);text-shadow:0 0 25px #3a9a2a;letter-spacing:6px}
+@keyframes flash{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
+#eqfx{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(138,43,226,.55),rgba(0,0,0,.92));z-index:21;pointer-events:none;animation:flash 2s ease-in-out forwards}
+#eqfx div{font-family:'Creepster',cursive,Georgia;font-size:6rem;color:var(--ecto);text-shadow:0 0 30px var(--violet),0 0 60px #3a9a2a;animation:pulse .4s infinite alternate ease-in-out}
+@keyframes pulse{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.12) rotate(3deg)}}
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:25;background:rgba(18,2,28,.95);border:2px solid var(--ecto);color:var(--ecto);padding:10px 22px;border-radius:14px;font-family:'Creepster',cursive,Georgia;font-size:1.8rem;letter-spacing:2px;box-shadow:0 0 20px #3a9a2a;pointer-events:none;white-space:nowrap;animation:toastIn 3s ease forwards}
+@keyframes toastIn{0%{opacity:0;margin-top:-20px}12%{opacity:1;margin-top:0}85%{opacity:1}100%{opacity:0}}
+#over{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:15;display:flex;align-items:center;justify-content:center;animation:fadeIn 1.2s}
+.ovbox{text-align:center;padding:20px}
+.ovtitle{font-family:'Creepster',cursive,Georgia;font-size:5rem;color:var(--ecto);text-shadow:0 0 25px #3a9a2a;animation:zoomIn 1.6s ease-out}
+.ovbtns{opacity:0;animation:fadeIn 1s 2s forwards}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes zoomIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (max-width:640px){
+h1{font-size:3rem}
+.panel{padding:12px}
+#table{height:520px}
+#table::before{left:6%;right:6%;top:20%;bottom:20%}
+#centre{width:94vw}
+.pileNum{font-size:2.6rem}
+.card{width:58px;height:84px;font-size:15px}
+#fan{max-width:94vw}
+#fan .card{margin-left:-26px}
+#autoLine{gap:3px}
+#autoLine .card{width:44px;height:64px;font-size:12px}
+.seat{min-width:90px}
+.plate{font-size:.75rem;padding:3px 8px}
+.seat .card.mini{width:30px;height:44px;margin-left:-10px}
+.seat.me .hand .card{width:50px;height:74px;font-size:13px}
+.code{font-size:2.4rem;letter-spacing:6px}
+#trans div,.ovtitle{font-size:3rem}
+#eqfx div{font-size:3.5rem}
+#toast{font-size:1.2rem;white-space:normal;width:86vw;text-align:center}
+}
+body,input,button,p,div,span{font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:1rem;font-weight:600;letter-spacing:.2px}
+h1,.code,.pileNum,.ovtitle,#trans div,#eqfx div,#toast,.rules h3{font-family:'Creepster',cursive,Georgia !important;font-weight:400;letter-spacing:4px}
+.plate{font-family:'Inter',system-ui,sans-serif;font-weight:600;letter-spacing:0}
+.sub{font-family:'Inter',system-ui,sans-serif;font-style:normal;letter-spacing:3px;font-size:.85rem;text-transform:uppercase;color:#b88cf0}
+</style>
+</head>
+<body>
+<div style="max-width:960px;margin:auto;padding:10px">
+  <div style="text-align:right"><button class="ghost" onclick="$('rules').classList.remove('hidden')">?</button></div>
+  <h1>98</h1>
+  <p class="sub">La pile ne pardonne jamais.</p>
+
+  <div id="home" class="panel hidden">
+    <label>Ton pseudo</label>
+    <input id="pseudo" maxlength="14" placeholder="Ton pseudo">
+    <div class="row" style="margin-top:12px"><button onclick="createRoom()">Créer un salon</button></div>
+    <hr style="border-color:#3d0a5c">
+    <input id="code" maxlength="4" placeholder="CODE (4 lettres)" style="text-align:center;letter-spacing:6px;text-transform:uppercase">
+    <div class="row"><button onclick="joinRoom()">Rejoindre un salon</button></div>
+    <p id="msgHome" class="msg"></p>
+  </div>
+
+  <div id="lobby" class="panel hidden">
+    <p style="text-align:center;margin:0">Code du salon</p>
+    <div id="lobbyCode" class="code"></div>
+    <div id="lobbyPlayers" class="players"></div>
+    <div class="row" style="margin-top:14px"><button id="startBtn" onclick="startGame()">Lancer la partie</button><button class="ghost" onclick="leave()">Quitter</button></div>
+    <p id="msgLobby" class="msg"></p>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="row" style="justify-content:space-between;max-width:900px;margin:auto"><span>Salon <b id="gCode"></b></span><span id="gDir"></span></div>
+    <div id="table">
+      <div id="centre">
+        <div id="peekNum" class="pileNum normal">?</div>
+        <div class="row" style="justify-content:center;gap:22px;flex-wrap:nowrap">
+          <div><div id="pioche"></div><div id="pcount"></div></div>
+          <div id="top" class="hideAuto"></div>
+        </div>
+        <div id="fan" class="hidden normal"></div>
+        <div id="autoLine"></div>
+      </div>
+      <div id="seats"></div>
+    </div>
+    <div id="turnInfo" class="msg"></div>
+    <div id="actionArea" style="text-align:center"></div>
+    <div class="row"><button class="ghost" onclick="peek()">Voir le paquet et le score (1 gorgée)</button><button class="ghost" onclick="leave()">Quitter</button></div>
+    <p id="msgGame" class="msg"></p>
+    <details class="panel" style="max-width:680px"><summary>Journal</summary><div id="log" class="log"></div></details>
+  </div>
+</div>
+
+<div id="trans" class="hidden"><div>L'AUTOROUTE</div></div>
+<div id="eqfx" class="hidden"><div>ÉGALITÉ !</div></div>
+<div id="toast" class="hidden"></div>
+
+<div id="over" class="hidden">
+  <div class="ovbox">
+    <div class="ovtitle">FIN DE LA MANCHE</div>
+    <p id="ovsub" class="msg"></p>
+    <p id="ovready" class="msg"></p>
+    <div class="row ovbtns"><button onclick="rejouer()">Rejouer</button><button class="ghost" onclick="leave()">Quitter la partie</button></div>
+  </div>
+</div>
+
+<div id="rules" class="overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="panel rules" style="margin-top:40px">
+    <div class="row"><button class="ghost" onclick="$('rules').classList.add('hidden')">Fermer</button></div>
+    <h3>Le principe</h3>
+    <p>À chaque tour, tu poses une carte de ta main sur la pile : sa valeur s'ajoute à un total commun qui ne fait qu'augmenter au fil de la partie. Une fois ta carte jouée, tu pioches automatiquement pour recompléter ta main à 4 cartes, et le tour passe au joueur suivant dans le sens en cours. Il n'y a pas vraiment de « gagnant » : le but est d'éviter d'être celui ou celle qui fait grimper la pile à 98 ou plus. Le paquet utilisé est un paquet complet de 52 cartes, sans jokers. Quand la pioche est vide, le paquet entier est remélangé et remis en pioche.</p>
+    <h3>Pouvoir des cartes</h3>
+    <p>• 2 à 10 : la valeur de la carte s'ajoute simplement à la pile.<br>
+    • Valet : ne fait rien.<br>
+    • Dame : fait -10 à la pile (la pile ne descend jamais en dessous de 0).<br>
+    • As : fait +1 à la pile.<br>
+    • Roi : envoie directement la pile à 70, ce qui déclenche toujours une distribution de 7 gorgées.</p>
+    <h3>Tomber pile sur une dizaine</h3>
+    <p>Si ton coup fait tomber la pile pile sur un multiple de 10 (10, 20, 30...), tu distribues toi-même un nombre de gorgées égal à ce multiple divisé par 10 (donc 7 pour un Roi), entre les autres joueurs, comme tu veux. Sinon, rien de spécial.</p>
+    <h3>98 et plus : l'autoroute</h3>
+    <p>Si ton coup fait grimper la pile à 98 ou plus, tu prends l'autoroute. C'est un autre jeu, qui ne montre que la ligne de cartes. La ligne compte sept cartes, toutes visibles dès le départ : trois face ouverte, une face fermée (la douane), puis trois face ouverte. Sur une carte ouverte, tu dis « Plus » ou « Moins » : on tire une carte du paquet et on la pose par-dessus la carte visée. Si tu as bon, elle reste à cet endroit et tu passes à la suivante. Si tu as faux, tu bois selon ta position (1 gorgée sur la première carte, 2 sur la deuxième, 3 sur la troisième) et tu reprends à la première carte. Sur la carte fermée, tu dis « Noir » ou « Rouge » : la carte se retourne. Si tu as bon, tu passes la douane. Si tu as faux, tu bois 4 gorgées, une nouvelle carte fermée est posée par-dessus, et tu reprends à la première carte. Après la douane, un échec te fait reprendre à la première carte ouverte qui suit la douane : 1 gorgée sur la première, 2 sur la deuxième, 3 sur la troisième. Une égalité réussie te permet de distribuer un cul sec à un autre joueur ; une égalité ratée compte comme un échec. Réussir la dernière carte te sauve, et la manche se termine.</p>
+    <h3>Le 99</h3>
+    <p>Si ton coup fait tomber la pile exactement à 99, tu peux emmener un joueur avec toi sur l'autoroute. Tu fais l'aller. Ensuite, ton passager fait le retour sur la ligne telle qu'elle est restée à la fin de ton aller.</p>
+    <h3>Le score caché</h3>
+    <p>La valeur exacte de la pile reste cachée en permanence (un simple « ? » s'affiche au-dessus de la dernière carte) : personne ne la connaît au-delà de ce qu'il peut déduire des cartes jouées. Le bouton « Voir le paquet et le score » la révèle pendant 3 secondes, avec le paquet, rien que pour toi, mais ça coûte 1 gorgée à chaque consultation.</p>
+  </div>
+</div>
+
+<script src="/shim.js"></script>
+<script>
+const LS='98room:';
+const SUITS=['♦','♣','♠','♥'];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','V','D','R'];
+let roomCode=sessionStorage.getItem('98code')||'';
+let me=sessionStorage.getItem('98me')||'';
+let st=null, peekUntil=0, showFan=false, peekTimer=null, shuffleTimer=null, transTimer=null;
+
+function $(id){return document.getElementById(id)}
+let DB=null; const CACHE={}; const UNSUB={};
+function watch(c){
+  if(!DB||UNSUB[c])return;
+  UNSUB[c]=DB.doc('rooms/'+c).onSnapshot(snap=>{
+    CACHE[c]=(snap.exists&&snap.data().s)?JSON.parse(snap.data().s):null;
+    if(c===roomCode)render();
+  });
+}
+function load(c){
+  if(DB)return CACHE[c]?JSON.parse(JSON.stringify(CACHE[c])):null;
+  try{return JSON.parse(localStorage.getItem(LS+c))}catch(e){return null}
+}
+function save(){
+  CACHE[roomCode]=JSON.parse(JSON.stringify(st));
+  if(DB){DB.doc('rooms/'+roomCode).set({s:JSON.stringify(st)}).catch(()=>{});}
+  else localStorage.setItem(LS+roomCode,JSON.stringify(st));
+}
+function act(fn){st=load(roomCode);if(!st)return;fn();save();render()}
+function rv(r){return RANKS.indexOf(r)+1}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newDeck(){const d=[];for(const s of SUITS)for(const r of RANKS)d.push({r,s});return shuffle(d)}
+function draw(){
+  if(!st.deck.length){
+    st.deck=shuffle(st.discard.concat(st.deck));
+    st.discard=[];
+    st.lastPlayed=null;
+    st.shuffleStamp=Date.now();
+    log('La pioche est épuisée : le paquet est remélangé');
+  }
+  return st.deck.pop();
+}
+function log(t){st.log.unshift(t);st.log=st.log.slice(0,80)}
+function cur(){return st.players[st.turn]}
+function myIdx(){return st.players.findIndex(p=>p.name===me)}
+function isMyTurn(){return st.phase==='play'&&cur().name===me}
+function btn(t,fn,cls){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;return b}
+function mk(t,fn,enabled){const b=btn(t,fn);b.disabled=!enabled;return b}
+function cardEl(c,opts={}){
+  const d=document.createElement('div');
+  d.className='card'+(c.s==='♥'||c.s==='♦'?' red':'')+(opts.cls?' '+opts.cls:'');
+  d.innerHTML=`<span>${c.r}</span><span style="align-self:center;font-size:26px">${c.s}</span><span style="align-self:flex-end;transform:rotate(180deg)">${c.r}</span>`;
+  if(opts.onclick)d.onclick=opts.onclick;
+  return d;
+}
+function msg(id,t){$(id).textContent=t}
+function show(id){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let c;do{c='';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)]}while(localStorage.getItem(LS+c)||CACHE[c]);return c}
+function getPseudo(){const p=$('pseudo').value.trim();if(!p){msg('msgHome','Choisis un pseudo.');return null}me=p;sessionStorage.setItem('98me',me);return p}
+
+function createRoom(){
+  if(!getPseudo())return;
+  const code=genCode();
+  st={code,host:me,players:[{name:me,hand:[],sips:0}],started:false,phase:'lobby',deck:[],discard:[],lastPlayed:null,shuffleStamp:0,autoStamp:0,flyTo:null,flyStamp:0,pile:0,dir:1,turn:0,toGive:0,auto:null,log:[]};
+  roomCode=code;sessionStorage.setItem('98code',code);save();watch(code);render();
+}
+async function joinRoom(){
+  if(!getPseudo())return;
+  const c=$('code').value.trim().toUpperCase();
+  if(DB){try{const snap=await DB.doc('rooms/'+c).get();if(snap.exists&&snap.data().s)CACHE[c]=JSON.parse(snap.data().s)}catch(e){}}
+  const s=load(c);
+  if(!s){msg('msgHome','Salon introuvable.');return}
+  if(!s.players.some(p=>p.name===me)){
+    if(s.started){msg('msgHome','La partie a déjà commencé.');return}
+    if(s.players.length>=10){msg('msgHome','Le salon est plein.');return}
+    s.players.push({name:me,hand:[],sips:0});
+    s.log.unshift(me+' rejoint le salon');
+  }
+  roomCode=c;sessionStorage.setItem('98code',c);st=s;save();watch(c);render();
+}
+function leave(){sessionStorage.removeItem('98code');roomCode='';st=null;render()}
+
+function startGame(){act(()=>{
+  if(st.host!==me||st.players.length<2)return;
+  st.deck=newDeck();
+  for(let k=0;k<4;k++)for(const p of st.players)p.hand.push(draw());
+  st.started=true;st.phase='play';st.turn=0;st.dir=1;
+  log('La partie commence ! Au tour de '+st.players[0].name);
+})}
+
+function rejouer(){act(()=>{
+  if(st.phase!=='over')return;
+  if(!st.ready)st.ready=[];
+  if(!st.ready.includes(me))st.ready.push(me);
+  if(st.ready.length<st.players.length){log(me+' veut rejouer ('+st.ready.length+' sur '+st.players.length+')');return}
+  st.ready=[];
+  st.deck=newDeck();st.discard=[];st.lastPlayed=null;st.pile=0;st.dir=1;st.turn=0;st.toGive=0;
+  st.auto=null;st.phase='play';st.autoStamp=0;
+  for(const p of st.players)p.hand=[];
+  for(let k=0;k<4;k++)for(const p of st.players)p.hand.push(draw());
+  log('Nouvelle partie ! Au tour de '+st.players[0].name);
+})}
+
+function endTurn(){const n=st.players.length;st.phase='play';st.turn=(st.turn+st.dir+n)%n}
+function afterEffects(){
+  if(st.pile>=98){
+    st.phase='auto_setup';
+    st.auto={driver:st.turn,passenger:null,run:1,line:[],ptr:0,culSec:false,doneAfter:false};
+    log(cur().name+' doit prendre l\'autoroute !');
+  }else endTurn();
+}
+
+function playCard(i){act(()=>{
+  if(!isMyTurn())return;
+  const p=cur();
+  const c=p.hand.splice(i,1)[0];
+  st.discard.push(c);
+  st.lastPlayed=c;
+  let txt;
+  switch(c.r){
+    case 'V': txt='Valet : ne fait rien'; break;
+    case 'D': st.pile=Math.max(0,st.pile-10); txt='Dame : -10'; break;
+    case 'R': st.pile=70; txt='Roi : la pile tombe à 70'; break;
+    case 'A': st.pile+=1; txt='As : +1'; break;
+    default: st.pile+=parseInt(c.r,10); txt=c.r+' ajouté';
+  }
+  log(`${p.name} joue ${c.r}${c.s} : ${txt}`);
+  let n=0;
+  while(p.hand.length<4){p.hand.push(draw());n++}
+  if(n){st.flyTo=p.name;st.flyStamp=Date.now()}
+  if(c.r!=='V'&&st.pile>0&&st.pile%10===0){
+    st.phase='distribute';st.toGive=st.pile/10;
+    log(`${p.name} fait tomber la pile pile sur une dizaine : il distribue ${st.toGive} gorgée(s)`);
+  }else afterEffects();
+})}
+
+function giveSip(j){act(()=>{
+  if(st.phase!=='distribute'||cur().name!==me||j===st.turn)return;
+  st.players[j].sips++;st.toGive--;
+  log(`${cur().name} donne 1 gorgée à ${st.players[j].name}`);
+  if(st.toGive===0)afterEffects();
+})}
+
+/* ---------- Autoroute : une ligne de 7 cartes visibles ----------
+   line[0..2] ouvertes, line[3] fermée (douane), line[4..6] ouvertes.
+   Sur une carte ouverte, on tire une carte et on la pose par-dessus la carte visée. */
+function autoRunnerIdx(){const a=st.auto;return a.run===1?a.driver:st.players.findIndex(p=>p.name===a.passenger)}
+function canRun(){
+  const a=st.auto; if(!a||st.phase!=='auto')return false;
+  const r=st.players[autoRunnerIdx()];
+  return !!r&&me===r.name;
+}
+function drinkRunner(n){
+  const r=st.players[autoRunnerIdx()];
+  r.sips+=n;
+  log(`${r.name} boit ${n} gorgée(s)`);
+}
+function startRun(){
+  const a=st.auto;
+  if(a.run===1){
+    a.line=[draw(),draw(),draw(),draw(),draw(),draw(),draw()];
+  }else{
+    // le passager part de la dernière carte de l'aller et revient de droite à gauche
+    a.line.reverse();
+  }
+  a.ptr=0;a.culSec=false;a.doneAfter=false;
+  a.open3=false;a.flashUntil=0;a.flashCard=null;
+}
+function startAuto(j){act(()=>{
+  const a=st.auto;
+  if(st.phase!=='auto_setup'||!a)return;
+  if(me!==st.players[a.driver].name&&me!==st.host)return;
+  a.passenger=(j===null||j===undefined||st.pile!==99)?null:st.players[j].name;
+  a.run=1;
+  st.phase='auto';st.autoStamp=Date.now();
+  st.deck=newDeck();st.discard=[];st.lastPlayed=null;
+  startRun();
+  log(`${st.players[a.driver].name} prend l'autoroute`+(a.passenger?' avec '+a.passenger:'')+' !');
+})}
+
+function runDone(){
+  const a=st.auto;
+  if(a.run===1&&a.passenger){
+    a.run=2;
+    log(`Aller réussi ! ${a.passenger} fait le retour sur la ligne telle qu'elle est.`);
+    startRun();
+    return;
+  }
+  log(a.run===2?'Retour réussi : vous êtes sauvés !':'Dernière carte réussie : tu es sauvé !');
+  endAuto();
+}
+function endAuto(){
+  const a=st.auto;
+  for(const c of a.line)if(c)st.discard.push(c);
+  st.auto=null;st.pile=0;
+  st.phase='over';st.overStamp=Date.now();st.ready=[];
+  log('Fin de l\'autoroute : la manche est terminée.');
+}
+
+// carte ouverte : « Plus », « Moins » ou « Égalité » contre la carte tirée
+function guessOpen(kind){act(()=>{
+  if(!canRun()||st.auto.ptr===3||st.auto.culSec||Date.now()-(st.shuffleStamp||0)<2400)return;
+  const a=st.auto;
+  const X=a.line[a.ptr];
+  const N=draw();
+  const cv=rv(X.r), nv=rv(N.r);
+  const ok=kind==='plus'?nv>cv:kind==='moins'?nv<cv:nv===cv;
+  st.discard.push(X);a.line[a.ptr]=N;a.flyIdx=a.ptr;a.flyAt=Date.now();
+  if(ok){
+    log(`Réussi : ${N.r}${N.s}`);
+    const last=a.ptr===6;
+    if(!last)a.ptr++;
+    if(kind==='egal'){
+      a.culSec=true;a.doneAfter=last;st.eqStamp=Date.now();
+      log('Égalité ! Le joueur distribue un cul sec');
+      return;
+    }
+    if(last){runDone();return}
+  }else{
+    if(a.ptr<3){
+      drinkRunner(a.ptr+1);
+      log(`Raté sur ${N.r}${N.s} : retour à la première carte`);
+      a.ptr=0;
+    }else{
+      drinkRunner(a.ptr-3);
+      log(`Raté sur ${N.r}${N.s} : retour à la première carte après la douane`);
+      a.ptr=4;
+    }
+  }
+})}
+
+// carte fermée : noire ou rouge
+function guessColour(c){act(()=>{
+  if(!canRun()||st.auto.ptr!==3||st.auto.culSec||Date.now()-(st.shuffleStamp||0)<2400)return;
+  const a=st.auto;
+  const h=a.line[3];
+  const red=h.s==='♥'||h.s==='♦';
+  if((c==='rouge')===red){
+    a.ptr=4;
+    if(a.run===1&&a.passenger){
+      // avec un passager, la carte trouvée est recouverte tout de suite par une carte face cachée
+      a.flashCard=h;a.flashUntil=Date.now()+1500;a.open3=false;
+      log('Douane passée ! La carte était '+(red?'rouge':'noire')+' : une nouvelle carte fermée va la recouvrir');
+      setTimeout(coverDouane,1520);
+    }else{
+      a.open3=true;
+      log('Douane passée ! La carte était '+(red?'rouge':'noire'));
+    }
+  }else{
+    drinkRunner(4);
+    log('Mauvaise couleur : la carte était '+(red?'rouge':'noire')+'. Retour au début, avec une nouvelle carte fermée');
+    a.flashCard=h;a.flashUntil=Date.now()+1500;a.open3=false;
+    st.discard.push(h);
+    a.line[3]=draw();
+    a.flyIdx=3;a.flyAt=Date.now();
+    a.ptr=0;
+  }
+})}
+
+// après avoir montré la carte trouvée, une nouvelle carte fermée la recouvre (aller avec passager)
+function coverDouane(){act(()=>{
+  const a=st.auto;
+  if(!a||st.phase!=='auto'||a.run!==1||!a.flashUntil||Date.now()<a.flashUntil)return;
+  st.discard.push(a.line[3]);
+  a.line[3]=draw();
+  a.flashUntil=0;a.flashCard=null;a.open3=false;
+  a.flyIdx=3;a.flyAt=Date.now();
+  log('Une nouvelle carte fermée est posée pour le passager');
+})}
+
+// égalité réussie : le coureur distribue un cul sec
+function culSecTo(j){act(()=>{
+  const a=st.auto;
+  if(!a||!a.culSec||!canRun())return;
+  const r=st.players[autoRunnerIdx()];
+  const t=st.players[j];
+  t.sips+=1;
+  log(`${r.name} distribue un cul sec à ${t.name}`);
+  a.culSec=false;
+  if(a.doneAfter){a.doneAfter=false;runDone()}
+})}
+
+function peek(){
+  const i=myIdx();if(i<0)return;
+  peekUntil=Date.now()+3000;showFan=true;
+  clearTimeout(peekTimer);peekTimer=setTimeout(()=>{showFan=false;render()},3000);
+  act(()=>{st.players[i].sips++;st.peekMsg={name:me,stamp:Date.now()};log(me+' consulte le paquet et le score (+1 gorgée)')});
+}
+
+function renderLobby(){
+  $('lobbyCode').textContent=st.code;
+  const lp=$('lobbyPlayers');lp.innerHTML='';
+  st.players.forEach(p=>{const d=document.createElement('div');d.className='pl';d.textContent=p.name+(p.name===st.host?' (hôte)':'');lp.appendChild(d)});
+  const isHost=st.host===me;
+  $('startBtn').disabled=!isHost||st.players.length<2;
+  msg('msgLobby',isHost?(st.players.length<2?'Il faut au moins 2 joueurs pour lancer.':'Tu peux lancer la partie.'):'En attente de l\'hôte...');
+}
+
+function inAutoPhase(){return st.phase==='auto'||st.phase==='auto_setup'}
+
+function renderTable(){
+  const n=st.players.length, mi=myIdx();
+  const seats=$('seats');seats.innerHTML='';
+  const auto=inAutoPhase()&&st.auto;
+  const passIdx=auto&&st.auto.passenger?st.players.findIndex(p=>p.name===st.auto.passenger):-1;
+  const pos={};
+  st.players.forEach((p,idx)=>{
+    if(auto&&idx!==st.auto.driver&&idx!==passIdx)return;
+    const k=(idx-mi+n)%n;
+    const th=(90+k*360/n)*Math.PI/180;
+    const x=50+42*Math.cos(th), y=50+38*Math.sin(th);
+    pos[idx]={x,y};
+    const d=document.createElement('div');
+    d.className='seat'+(idx===st.turn?' turn':'')+(p.name===me?' me':'');
+    d.style.left=x+'%';d.style.top=y+'%';
+    d.innerHTML=`<div class="plate">${p.name}${p.name===me?' (toi)':''} · ${p.sips} gorgée(s)</div>`;
+    const hand=document.createElement('div');hand.className='hand';
+    if(auto){}else if(p.name===me){
+      const can=isMyTurn();
+      p.hand.forEach((c,kk)=>hand.appendChild(cardEl(c,{cls:'hand'+(can?'':' dis'),onclick:can?()=>playCard(kk):null})));
+    }else if(!auto){
+      for(let q=0;q<p.hand.length;q++){const b=document.createElement('div');b.className='card back mini';hand.appendChild(b)}
+    }
+    d.appendChild(hand);seats.appendChild(d);
+  });
+  // animation : une carte part de la pioche vers la main du joueur qui vient de jouer
+  document.querySelectorAll('.flyer').forEach(e=>e.remove());
+  if(!auto&&st.flyTo&&Date.now()-(st.flyStamp||0)<900){
+    const idx=st.players.findIndex(p=>p.name===st.flyTo);
+    if(idx>=0&&pos[idx]){
+      const T=$('table'),W=T.clientWidth,H=T.clientHeight;
+      const x0=W/2-70,y0=H/2-50;
+      const tx=pos[idx].x/100*W,ty=pos[idx].y/100*H;
+      const f=document.createElement('div');f.className='card back flyer';
+      f.style.left=x0+'px';f.style.top=y0+'px';
+      f.style.setProperty('--dx',(tx-x0-35)+'px');
+      f.style.setProperty('--dy',(ty-y0-40)+'px');
+      T.appendChild(f);
+      setTimeout(()=>f.remove(),900);
+    }
+  }
+}
+
+function renderCentre(){
+  const showPile=Date.now()<peekUntil;
+  $('peekNum').textContent=showPile?st.pile:'?';
+  const pio=$('pioche');pio.innerHTML='';
+  const shuffling=Date.now()-(st.shuffleStamp||0)<2400;
+  pio.classList.toggle('shuffling',shuffling);
+  const nb=Math.min(4,st.deck.length);
+  for(let q=0;q<nb;q++){
+    const b=document.createElement('div');b.className='card back';b.textContent='';
+    b.style.transform=`translate(${-q*2}px,${-q*2}px)`;
+    pio.appendChild(b);
+  }
+  if(!nb){const e=document.createElement('div');e.className='card empty';pio.appendChild(e)}
+  $('pcount').textContent='Pioche : '+st.deck.length+' carte(s)';
+  if(shuffling){clearTimeout(shuffleTimer);shuffleTimer=setTimeout(render,2500)}
+  const top=$('top');top.innerHTML='';
+  if(st.lastPlayed)top.appendChild(cardEl(st.lastPlayed));
+  else{const e=document.createElement('div');e.className='card empty';top.appendChild(e)}
+  const fan=$('fan');fan.classList.toggle('hidden',!showFan);fan.innerHTML='';
+  if(showFan)st.discard.forEach(c=>fan.appendChild(cardEl(c)));
+}
+
+function renderLine(){
+  const L=$('autoLine');L.innerHTML='';
+  const a=st.auto;
+  if(!a||!a.line.length)return;
+  // au retour, la ligne est affichée à l'envers : le passager part de la droite
+  const order=a.run===2?[6,5,4,3,2,1,0]:[0,1,2,3,4,5,6];
+  for(const i of order){
+    let el;
+    if(i===3){
+      if(a.open3||a.flashUntil>Date.now()){
+        el=cardEl(a.open3?a.line[3]:a.flashCard);
+        if(!a.open3)setTimeout(render,a.flashUntil-Date.now()+50);
+      }else{el=document.createElement('div');el.className='card back';el.textContent='?'}
+    }
+    else el=cardEl(a.line[i]);
+    if(i===a.ptr&&st.phase==='auto')el.classList.add('sel');
+    L.appendChild(el);
+  }
+  // animation : une carte sort de la pioche et se pose sur la carte visée
+  if(a.flyAt&&a.flyAt!==window._lastFlyAt&&Date.now()-a.flyAt<900){
+    window._lastFlyAt=a.flyAt;
+    const slot=L.children[a.run===2?6-a.flyIdx:a.flyIdx];
+    const pio=$('pioche').getBoundingClientRect();
+    if(slot){
+      const T=$('table'),tr=T.getBoundingClientRect(),sr=slot.getBoundingClientRect();
+      const f=document.createElement('div');f.className='card back flyer';
+      f.style.left=(pio.left-tr.left)+'px';f.style.top=(pio.top-tr.top)+'px';
+      f.style.setProperty('--dx',(sr.left-pio.left)+'px');
+      f.style.setProperty('--dy',(sr.top-pio.top)+'px');
+      T.appendChild(f);
+      setTimeout(()=>f.remove(),900);
+    }
+  }
+}
+
+function renderAuto(A){
+  const a=st.auto;
+  const r=st.players[autoRunnerIdx()];
+  const shuf=Date.now()-(st.shuffleStamp||0)<2400;
+  if(shuf)setTimeout(render,2450);
+  const canR=canRun()&&!shuf;
+  const t=document.createElement('p');t.className='msg';
+  t.textContent=`${a.run===1?'Aller':'Retour'} · ${r.name} conduit`;
+  A.appendChild(t);
+  if(a.culSec){
+    const t2=document.createElement('p');t2.className='msg';t2.textContent='Égalité réussie : distribue un cul sec';A.appendChild(t2);
+    st.players.forEach((p,j)=>{if(j!==autoRunnerIdx())A.appendChild(mk('Cul sec pour '+p.name,()=>culSecTo(j),canR))});
+  }else if(a.ptr===3){
+    A.appendChild(mk('Noir',()=>guessColour('noir'),canR));
+    A.appendChild(mk('Rouge',()=>guessColour('rouge'),canR));
+  }else{
+    A.appendChild(mk('Plus',()=>guessOpen('plus'),canR));
+    A.appendChild(mk('Moins',()=>guessOpen('moins'),canR));
+    A.appendChild(mk('Égalité',()=>guessOpen('egal'),canR));
+  }
+}
+
+function renderOver(){
+  const o=$('over');
+  const show=st.phase==='over';
+  if(show&&o.classList.contains('hidden')){
+    $('ovsub').textContent='Gorgées : '+st.players.map(p=>p.name+' '+p.sips).join(' · ');
+  }
+  if(show){const r=st.ready||[];$('ovready').textContent='Prêts à rejouer : '+r.length+' sur '+st.players.length+(r.includes(me)?' (toi, c’est fait)':'')}
+  o.classList.toggle('hidden',!show);
+}
+
+function renderGame(){
+  $('gCode').textContent=st.code;
+  $('gDir').textContent=st.dir===1?'Sens : horaire':'Sens : anti-horaire';
+  const inAuto=inAutoPhase();
+  document.body.classList.toggle('auto',inAuto);
+  $('centre').classList.toggle('inauto',inAuto);
+  renderTable();
+  renderCentre();
+  if(inAuto)renderLine();
+  const tr=$('trans');
+  const showT=Date.now()-(st.autoStamp||0)<2500;
+  tr.classList.toggle('hidden',!showT);
+  if(showT){clearTimeout(transTimer);transTimer=setTimeout(render,2600)}
+  const c=cur();
+  const shuffling=Date.now()-(st.shuffleStamp||0)<2400;
+  const phaseTxt={play:'Tour de '+c.name,distribute:'Distribution de gorgées',auto_setup:'Autoroute !',auto:'Autoroute en cours',over:'Fin de la manche'};
+  $('turnInfo').textContent=shuffling?'Le paquet est remélangé...':(phaseTxt[st.phase]||'');
+  const A=$('actionArea');A.innerHTML='';
+  const isDriverTurn=c.name===me;
+  if(st.phase==='distribute'&&isDriverTurn){
+    const t=document.createElement('p');t.className='msg';t.textContent=`Tu distribues ${st.toGive} gorgée(s) :`;A.appendChild(t);
+    st.players.forEach((p,j)=>{if(j!==st.turn)A.appendChild(btn('+1 à '+p.name,()=>giveSip(j)))});
+  }
+  if(st.phase==='auto_setup'){
+    const t=document.createElement('p');t.className='msg';
+    t.textContent=isDriverTurn?'La pile a atteint l\'autoroute. Tu pars.':c.name+' prend l\'autoroute.';
+    A.appendChild(t);
+    if(isDriverTurn){
+      A.appendChild(btn('Partir seul',()=>startAuto(null)));
+      if(st.pile===99)st.players.forEach((p,j)=>{if(j!==st.turn)A.appendChild(btn('Emmener '+p.name,()=>startAuto(j),'ghost'))});
+    }
+  }
+  if(st.phase==='auto'&&st.auto)renderAuto(A);
+  renderOver();
+  const eqOn=Date.now()-(st.eqStamp||0)<2000;
+  $('eqfx').classList.toggle('hidden',!eqOn);
+  if(eqOn)setTimeout(render,2050);
+  const pm=st.peekMsg;
+  const showToast=!!pm&&pm.name!==me&&Date.now()-pm.stamp<3000;
+  const tEl=$('toast');
+  tEl.classList.toggle('hidden',!showToast);
+  if(showToast){tEl.textContent=pm.name+' regarde le paquet';setTimeout(render,3050)}
+  $('log').innerHTML=st.log.map(x=>'• '+x).join('<br>');
+}
+
+function render(){
+  st=roomCode?load(roomCode):null;
+  if(!st||myIdx()<0){
+    if(!st&&!DB)roomCode='';
+    show('home');$('pseudo').value=me;return;
+  }
+  if(!st.started){show('lobby');renderLobby();return}
+  show('game');renderGame();
+}
+
+window.addEventListener('storage',e=>{if(roomCode&&e.key===LS+roomCode)render()});
+render();
+(async()=>{try{DB=window.claude?await window.claude.use('db'):null}catch(e){DB=null}if(DB&&roomCode)watch(roomCode);render();})();
+</script>
+</body>
+</html>

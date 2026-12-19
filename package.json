@@ -1,0 +1,13 @@
+{
+  "name": "98-en-ligne",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jeu de cartes à boire « 98 » avec salons en ligne",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
