@@ -6,7 +6,12 @@ const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
-const rooms = new Map(); // code -> { v, s }
+const rooms = new Map(); // code -> { v, s, t }
+const live = new Map(); // code -> téléphones connectés en direct
+const BOOT = Date.now().toString(36); // change à chaque redémarrage du serveur
+const state = (code) => { const r = rooms.get(code); return { e: BOOT, v: r ? r.v : 0, s: r ? r.s : null }; };
+setInterval(() => { for (const set of live.values()) for (const res of set) res.write(':\n\n'); }, 20000).unref();
+setInterval(() => { for (const [c, r] of rooms) if (Date.now() - r.t > 12 * 3600e3) rooms.delete(c); }, 600000).unref();
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -30,13 +35,19 @@ http.createServer((req, res) => {
 
   // API des salons : GET /api/rooms/CODE  et  PUT /api/rooms/CODE
   if (url.pathname.startsWith('/api/rooms/')) {
-    const code = decodeURIComponent(url.pathname.slice('/api/rooms/'.length)).toUpperCase();
+    const [raw, direct] = url.pathname.slice('/api/rooms/'.length).split('/');
+    const code = raw.toUpperCase();
     if (!/^[A-Z]{4}$/.test(code)) return send(res, 400, { error: 'code invalide' });
 
-    if (req.method === 'GET') {
-      const r = rooms.get(code);
-      return send(res, 200, r ? { v: r.v, s: r.s } : { v: 0, s: null });
+    if (req.method === 'GET' && direct === 'live') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
+      res.write('retry: 1500\ndata: ' + JSON.stringify(state(code)) + '\n\n');
+      if (!live.has(code)) live.set(code, new Set());
+      live.get(code).add(res);
+      req.on('close', () => { const l = live.get(code); if (l) { l.delete(res); if (!l.size) live.delete(code); } });
+      return;
     }
+    if (req.method === 'GET') return send(res, 200, state(code));
     if (req.method === 'PUT') {
       let body = '';
       req.on('data', (chunk) => {
@@ -47,10 +58,15 @@ http.createServer((req, res) => {
         try {
           const j = JSON.parse(body);
           const r = rooms.get(code) || { v: 0, s: null };
+          // ce téléphone n'avait pas la dernière version : on la lui renvoie, il rejoue son action dessus
+          if (typeof j.base === 'number' && j.base !== r.v) return send(res, 409, state(code));
           r.v += 1;
+          r.t = Date.now();
           r.s = typeof j.s === 'string' ? j.s : null;
           rooms.set(code, r);
-          send(res, 200, { ok: true, v: r.v });
+          send(res, 200, { ok: true, e: BOOT, v: r.v });
+          const msg = 'data: ' + JSON.stringify(state(code)) + '\n\n';
+          for (const l of live.get(code) || []) l.write(msg);
         } catch (e) {
           send(res, 400, { error: 'json invalide' });
         }
