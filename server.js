@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -19,6 +20,7 @@ const TYPES = {
   '.json': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
 };
 
 function send(res, status, body, type) {
@@ -30,8 +32,25 @@ function send(res, status, body, type) {
   res.end(isRaw ? body : JSON.stringify(body));
 }
 
+// Une erreur imprévue ne doit pas couper les parties en cours.
+process.on('uncaughtException', (e) => console.error('erreur', e));
+
+// Les fichiers du jeu, gardés en mémoire et compressés une seule fois.
+const files = new Map();
+function getFile(file, done) {
+  if (files.has(file)) return done(files.get(file));
+  fs.readFile(file, (err, data) => {
+    if (err) return done(null);
+    const ext = path.extname(file);
+    const f = { data, type: TYPES[ext] || 'application/octet-stream', tag: '"' + BOOT + '-' + data.length + '"', image: /^\.(png|jpg|webp)$/.test(ext) };
+    if (!f.image) f.gz = zlib.gzipSync(data, { level: 9 });
+    files.set(file, f); done(f);
+  });
+}
+
 http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  let url;
+  try { url = new URL(req.url, 'http://localhost'); } catch (e) { return send(res, 400, 'adresse invalide', 'text/plain; charset=utf-8'); }
 
   // API des salons : GET /api/rooms/CODE  et  PUT /api/rooms/CODE
   if (url.pathname.startsWith('/api/rooms/')) {
@@ -50,6 +69,7 @@ http.createServer((req, res) => {
     if (req.method === 'GET') return send(res, 200, state(code));
     if (req.method === 'PUT') {
       let body = '';
+      req.setEncoding('utf8'); // les accents des prénoms arrivent toujours entiers
       req.on('data', (chunk) => {
         body += chunk;
         if (body.length > 2000000) req.destroy();
@@ -79,10 +99,16 @@ http.createServer((req, res) => {
   // Fichiers statiques (public/)
   const reqPath = url.pathname === '/' ? '/index.html' : url.pathname;
   const file = path.normalize(path.join(PUB, reqPath));
-  if (!file.startsWith(PUB)) return send(res, 403, 'interdit', 'text/plain; charset=utf-8');
-  fs.readFile(file, (err, data) => {
-    if (err) return send(res, 404, 'introuvable', 'text/plain; charset=utf-8');
-    send(res, 200, data, TYPES[path.extname(file)] || 'application/octet-stream');
+  if (!file.startsWith(PUB + path.sep)) return send(res, 403, 'interdit', 'text/plain; charset=utf-8');
+  getFile(file, (f) => {
+    if (!f) return send(res, 404, 'introuvable', 'text/plain; charset=utf-8');
+    // la page est toujours vérifiée, les images restent en mémoire sur le téléphone
+    const head = { 'Content-Type': f.type, ETag: f.tag, Vary: 'Accept-Encoding', 'Cache-Control': f.image ? 'public, max-age=3600, stale-while-revalidate=604800' : 'no-cache' };
+    if (req.headers['if-none-match'] === f.tag) { res.writeHead(304, head); return res.end(); }
+    let body = f.data;
+    if (f.gz && /gzip/.test(req.headers['accept-encoding'] || '')) { body = f.gz; head['Content-Encoding'] = 'gzip'; }
+    head['Content-Length'] = body.length;
+    res.writeHead(200, head); res.end(body);
   });
 }).listen(PORT, () => {
   console.log('98 en ligne sur le port ' + PORT);

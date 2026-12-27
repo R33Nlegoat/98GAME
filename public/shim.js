@@ -32,14 +32,15 @@
       busy = true;
       const n = pend.length, sent = s;
       let r, j;
+      const stop = new AbortController(), trop = setTimeout(() => stop.abort(), 8000); // réseau bloqué : on abandonne et on réessaie
       try {
-        r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: sent, base: v }) });
+        r = await fetch(url, { method: 'PUT', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: sent, base: v }) });
         j = await r.json();
         if (!r.ok && r.status !== 409) throw new Error('serveur');
       } catch (x) { // réseau coupé : on garde l'action et on réessaie
-        busy = false; clearTimeout(wait); wait = setTimeout(pump, 1200); return;
+        clearTimeout(trop); busy = false; clearTimeout(wait); wait = setTimeout(pump, 1200); return;
       }
-      busy = false; e = j.e; v = j.v;
+      clearTimeout(trop); busy = false; e = j.e; v = j.v;
       if (r.status === 409 && j.s !== sent) {
         if (j.s) { // quelqu'un a joué entre-temps : on rejoue nos actions sur son état
           let t = j.s;

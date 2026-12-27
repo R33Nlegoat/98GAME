@@ -20,9 +20,9 @@ Node.js 18 ou plus est nécessaire.
 
 ## Limites à connaître
 
-- Les salons sont gardés en mémoire : si le serveur redémarre, les salons en cours disparaissent.
+- Les salons sont gardés en mémoire : si le serveur redémarre, un téléphone encore connecté lui redonne la partie en cours.
 - L'offre gratuite de Render se met en veille après un moment sans visite. La première ouverture peut alors prendre une trentaine de secondes.
-- Les mises à jour de la partie passent par une petite requête toutes les secondes : à plusieurs joueurs actifs, le jeu reste fluide, mais deux actions simultanées peuvent s'écraser.
+- Le serveur prévient tous les téléphones dès qu'il se passe quelque chose ; si deux joueurs jouent en même temps, les deux actions sont gardées.
 
 ## Fichiers
 
