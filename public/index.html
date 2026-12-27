@@ -458,12 +458,14 @@ function load(c){
   if(DB)return CACHE[c]?JSON.parse(JSON.stringify(CACHE[c])):null;
   try{return JSON.parse(localStorage.getItem(LS+c))}catch(e){return null}
 }
-function save(){
+function save(redo){
   CACHE[roomCode]=JSON.parse(JSON.stringify(st));
-  if(DB){DB.doc('rooms/'+roomCode).set({s:JSON.stringify(st)}).catch(()=>{});}
+  if(DB){DB.doc('rooms/'+roomCode).set({s:JSON.stringify(st)},redo).catch(()=>{});}
   else localStorage.setItem(LS+roomCode,JSON.stringify(st));
 }
-function act(fn){st=load(roomCode);if(!st)return;fn();save();render()}
+// rejoue une action sur un état plus récent, quand deux téléphones ont joué en même temps
+function again(fn){return s=>{const keep=st;let r=s;try{st=JSON.parse(s);if(!st.closed){fn();r=JSON.stringify(st)}}catch(e){}st=keep;return r}}
+function act(fn){st=load(roomCode);if(!st)return;const a=JSON.stringify(st);fn();if(JSON.stringify(st)!==a)save(again(fn));render()}
 function rv(r){return RANKS.indexOf(r)+1}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newDeck(){const d=[];for(const s of SUITS)for(const r of RANKS)d.push({r,s});return shuffle(d)}
@@ -652,7 +654,7 @@ async function joinRoom(){
     s.players.push({name:me,hand:[],sips:0});
     s.log.unshift(me+' rejoint le salon');
   }
-  roomCode=c;sessionStorage.setItem('98code',c);st=s;save();watch(c);render();
+  roomCode=c;sessionStorage.setItem('98code',c);st=s;save(again(()=>{if(!st.started&&st.players.length<10&&!st.players.some(p=>p.name===me))st.players.push({name:me,hand:[],sips:0})}));watch(c);render();
 }
 function leave(){
   if(roomCode&&st&&!st.closed){act(()=>{st.closed=true;log(me+' a quitté la partie : salon fermé')})}
